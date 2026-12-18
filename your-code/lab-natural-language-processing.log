@@ -1,0 +1,79 @@
+0.0 s | setup | log started
+0.5 s | load data | 5964 emails and 43.2 percent are spam
+0.5 s | split | 4771 train emails and 1193 test emails
+0.6 s | nltk data | stopwords and wordnet are ready
+0.7 s | remove html | 550 of 4771 train emails were changed by the html step
+1.0 s | clean text | mean length went from 1314 to 1196 characters
+1.1 s | remove stopwords | 198 stopwords removed and 117.4 words per email are left
+4.5 s | lemmatize | new column preprocessed_text saved and 82 train emails are empty after cleaning
+4.6 s | top words | 0 words are in both lists and 10 only in spam and 10 only in ham
+4.7 s | extra features | suspicious word share is 0.88 in spam and 0.07 in ham and money symbols left 0
+4.9 s | count vectorizer | table with 4771 rows and 77317 words
+5.0 s | tf idf | table with 4771 rows and 77317 words
+5.1 s | naive bayes | accuracy 0.9707 vs baseline 0.5675 and spam recall 0.99 and precision 0.945
+5.3 s | bonus | best feature set is bow with accuracy 0.9707
+
+========== summary ==========
+
+--- parameters ---
+split | test_size 0.2 | random_state 42 | stratified by label
+emails used | 5964 | train 4771 | test 1193
+stopwords | nltk english list with 198 words
+lemmatizer | wordnet | verb form first then noun form
+count vectorizer and tfidf vectorizer | sklearn defaults | vocabulary 77317 words
+model | MultinomialNB | {'alpha': 1.0, 'class_prior': None, 'fit_prior': True, 'force_alpha': True}
+extra features | money_mark, suspicious_words, text_len
+top words | 10 per class
+
+--- methods ---
+1 split train and test | why: honest test on unseen emails
+2 remove html | why: code is not language
+3 clean text with regex | why: one format for every word
+4 remove stopwords | why: common words carry no signal
+5 lemmatize | why: one feature per word family
+6 bag of words and top words | why: first look at spam and ham language
+7 extra signals money and suspicious words and length | why: clues beyond single words
+7b diagnostic sets without text_len | why: find out which extra signal helps or hurts
+8 count vectorizer and tf idf | why: models need numbers
+9 naive bayes | why: simple strong baseline for text
+10 compare four feature sets with a fixed model | why: differences come only from the features
+
+--- datasets ---
+data/kg_train.csv | 5964 labeled emails | spam share 43.2 percent | latin-1 encoding
+data/kg_test.csv | unlabeled kaggle file | not used here
+
+--- compute ---
+cpu cores 4 | ram 4.2 gb | gpu not used
+platform Linux-6.8.0-149-generic-aarch64-with-glibc2.35
+python 3.10.12 | pandas 2.3.3 | sklearn 1.7.2 | nltk 3.10.4
+
+--- time ---
+finished 2026-12-18 08:35:44
+wall time 5.3 s | cpu time 5.2 s
+
+--- result ---
+test accuracy | bow | 97.07 percent
+test accuracy | tfidf | 95.73 percent
+test accuracy | bow + extras | 96.56 percent
+test accuracy | tfidf + extras | 82.48 percent
+test accuracy | bow + flags | 97.07 percent
+test accuracy | tfidf + flags | 94.3 percent
+baseline always guess the bigger class | 56.75 percent
+best | bow | 97.07 percent
+spam recall and precision of bow | 0.99 and 0.945
+
+--- interpretation ---
+the best feature set beats the baseline by 40.3 points so the words carry real signal
+best bow and runner up bow + extras differ by 0.5 points which is within two standard errors of 0.49 points so they are not clearly different on one split
+the extra features did not help here
+text_len hurts tfidf because it is a raw number up to 61448 next to weights below 1 and without it the score is 94.3 percent instead of 82.48 percent
+the top 10 words of spam and ham do not overlap so the classes differ by topic and the high score may not transfer to other email sets
+blind spot: money symbols were removed in cleaning so money_mark only sees the words euro dollar and pound
+blind spot: suspicious words use substring match so win also matches window
+blind spot: the ham emails look like political mails with obama and secretary so the model may learn topic and not spam style
+next step: use cross validation and the kaggle test file to confirm the ranking
+
+--- visuals ---
+figures/01_class_balance.png | bar chart of ham and spam emails
+figures/02_top_words.png | top 10 words of spam and ham
+figures/03_feature_sets.png | test accuracy of six feature sets and the baseline
